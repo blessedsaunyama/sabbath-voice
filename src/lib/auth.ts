@@ -22,7 +22,7 @@ export const auth = betterAuth({
     usePlural: true,
   }),
   advanced: {
-    database: { generateId: "uuid" },
+    database: { generateId: () => crypto.randomUUID() },
   },
   emailAndPassword: {
     enabled: true,
