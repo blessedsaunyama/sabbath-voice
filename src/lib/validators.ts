@@ -31,7 +31,10 @@ export type SermonInput = z.infer<typeof sermonSchema>;
 export const presenterSchema = z.object({
   name: z.string().trim().min(2).max(120),
   title: z.string().trim().max(120).default(""),
-  contact: z.string().trim().max(180).nullable().optional(),
+  primaryContact: z.string().trim().max(180).nullable().optional(),
+  secondaryContact: z.string().trim().max(180).nullable().optional(),
+  district: z.string().trim().max(120).nullable().optional(),
+  churchName: z.string().trim().max(160).nullable().optional(),
   biography: z.string().trim().max(4000).default(""),
   churchId: uuidSchema.nullable().optional(),
   photoAssetId: uuidSchema.nullable().optional(),

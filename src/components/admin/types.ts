@@ -45,7 +45,10 @@ export type PresenterRow = {
   name: string;
   slug: string;
   title: string;
-  contact: string | null;
+  primaryContact: string | null;
+  secondaryContact: string | null;
+  district: string | null;
+  churchName: string | null;
   biography: string;
   photoAssetId: string | null;
   churchId: string | null;

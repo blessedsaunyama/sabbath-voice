@@ -20,7 +20,9 @@ export default async function PresentersPage() {
       title: presenters.title,
       biography: presenters.biography,
       photoAssetId: presenters.photoAssetId,
-      churchName: churches.name,
+      district: presenters.district,
+      churchName: presenters.churchName,
+      linkedChurchName: churches.name,
       sermonCount: sql<number>`(select count(*)::int from ${sermons} where ${sermons.presenterId} = ${presenters.id} and ${sermons.status} = 'published')`,
     })
     .from(presenters)
@@ -47,7 +49,11 @@ export default async function PresentersPage() {
               <div className="min-w-0">
                 <h2 className="sv-serif truncate text-lg font-bold text-ink">{p.name}</h2>
                 <p className="truncate text-xs text-muted">{p.title || "Presenter"}</p>
-                {p.churchName && <p className="mt-1 truncate text-xs font-semibold text-green">{p.churchName}</p>}
+                {(p.district || p.churchName || p.linkedChurchName) && (
+                  <p className="mt-1 truncate text-xs font-semibold text-green">
+                    {[p.district, p.churchName || p.linkedChurchName].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
             </div>
             {p.biography && <p className="mt-4 line-clamp-3 text-sm text-muted">{p.biography}</p>}

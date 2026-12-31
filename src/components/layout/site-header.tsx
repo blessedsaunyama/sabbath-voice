@@ -38,23 +38,23 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md">
-      <div className="sv-container flex h-16 items-center gap-4">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Sabbath Voice home">
+      <div className="sv-container flex h-16 items-center gap-3">
+        <Link href="/" className="flex min-w-0 shrink items-center gap-2.5" aria-label="Sabbath Voice home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/favicon.svg" alt="" width={40} height={40} className="h-10 w-10 rounded-xl shadow-sm" />
-          <span className="flex flex-col leading-none">
-            <span className="sv-serif text-lg font-bold tracking-tight text-ink">Sabbath Voice</span>
-            <span className="hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-gold sm:block">The Word · The Message · The Voice</span>
+          <img src="/icons/favicon.svg" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl shadow-sm" />
+          <span className="flex min-w-0 flex-col leading-none">
+            <span className="sv-serif truncate text-base font-bold tracking-tight text-ink sm:text-lg">Sabbath Voice</span>
+            <span className="hidden truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-gold xl:block">The Word · The Message · The Voice</span>
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 lg:flex">
+        <nav aria-label="Primary" className="ml-1 hidden shrink-0 items-center gap-0.5 lg:flex xl:gap-1">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
                 pathname === item.href ? "bg-chip text-ink" : "text-muted hover:bg-chip hover:text-ink",
               )}
             >
@@ -63,7 +63,7 @@ export function SiteHeader({
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <PwaInstall />
           <ThemeToggle />
           {user ? (

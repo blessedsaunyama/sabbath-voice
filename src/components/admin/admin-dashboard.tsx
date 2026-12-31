@@ -465,7 +465,7 @@ export function AdminDashboard({ role, name }: { role: UserRole; name: string })
               items={lists.presenterRows.map((p) => ({
                 id: p.id,
                 name: p.name,
-                sub: [p.title || "Pastor / presenter", p.contact, lists.churchRows.find((c) => c.id === p.churchId)?.name || "No church"].filter(Boolean).join(" · "),
+                sub: [p.title || "Presenter", p.district, p.churchName, p.primaryContact, p.secondaryContact].filter(Boolean).join(" · ") || "No contact or assignment details",
               }))}
               canCreate={canPublish}
               creating={formKind === "presenter"}
@@ -774,7 +774,16 @@ function EntityForm({
     const get = (k: string) => String(fd.get(k) ?? "").trim();
     let payload: Record<string, unknown>;
     if (kind === "presenter") {
-      payload = { name: get("name"), title: get("title"), contact: get("contact") || null, biography: get("biography"), churchId: get("churchId") || null };
+      payload = {
+        name: get("name"),
+        title: get("title"),
+        primaryContact: get("primaryContact") || null,
+        secondaryContact: get("secondaryContact") || null,
+        district: get("district") || null,
+        churchName: get("churchName") || null,
+        biography: get("biography"),
+        churchId: get("churchId") || null,
+      };
     } else if (kind === "church") {
       payload = { name: get("name"), description: get("description"), location: get("location"), city: get("city"), country: get("country"), denomination: get("denomination"), website: get("website") || null };
     } else if (kind === "series") {
@@ -782,8 +791,9 @@ function EntityForm({
     } else {
       payload = { name: get("name"), description: get("description"), sortOrder: Number(get("sortOrder")) || 0 };
     }
+    const resource = kind === "presenter" ? "presenters" : kind === "church" ? "churches" : kind === "category" ? "categories" : kind;
     try {
-      await adminRequest(`/api/admin/${kind === "category" ? "categories" : kind === "church" ? "churches" : kind}`, "POST", payload);
+      await adminRequest(`/api/admin/${resource}`, "POST", payload);
       await onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save");
@@ -813,15 +823,37 @@ function EntityForm({
         </label>
         {kind === "presenter" && (
           <label className="space-y-1.5">
-            <span className="text-xs font-semibold text-muted">Title / role</span>
-            <Input name="title" placeholder="e.g. Senior Pastor" />
+            <span className="text-xs font-semibold text-muted">Role / position</span>
+            <select name="title" defaultValue="Pastor" className="h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink">
+              <option value="Pastor">Pastor</option>
+              <option value="Elder">Elder</option>
+              <option value="Deacon">Deacon</option>
+              <option value="Church member">Church member</option>
+              <option value="Evangelist">Evangelist</option>
+              <option value="Bible teacher">Bible teacher</option>
+              <option value="Other">Other</option>
+            </select>
           </label>
         )}
         {kind === "presenter" && (
-          <label className="space-y-1.5">
-            <span className="text-xs font-semibold text-muted">Contact (optional)</span>
-            <Input name="contact" maxLength={180} placeholder="Email address or phone number" />
-          </label>
+          <>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-muted">Primary contact (optional)</span>
+              <Input name="primaryContact" maxLength={180} placeholder="Phone number or email" />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-muted">Secondary contact (optional)</span>
+              <Input name="secondaryContact" maxLength={180} placeholder="Phone number or email" />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-muted">District (optional)</span>
+              <Input name="district" maxLength={120} placeholder="e.g. Harare Central" />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-muted">Church / congregation (optional)</span>
+              <Input name="churchName" maxLength={160} placeholder="Leave blank if none" />
+            </label>
+          </>
         )}
         {kind === "church" && (
           <>
@@ -832,7 +864,7 @@ function EntityForm({
             <label className="space-y-1.5 sm:col-span-2"><span className="text-xs font-semibold text-muted">Website</span><Input name="website" type="url" placeholder="https://" /></label>
           </>
         )}
-        {(kind === "presenter" || kind === "series") && (
+        {kind === "series" && (
           <label className="space-y-1.5">
             <span className="text-xs font-semibold text-muted">Church</span>
             <select name="churchId" className="h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink">
@@ -844,13 +876,15 @@ function EntityForm({
         {kind === "category" && (
           <label className="space-y-1.5"><span className="text-xs font-semibold text-muted">Sort order</span><Input name="sortOrder" type="number" min={0} defaultValue={0} /></label>
         )}
-        <label className="space-y-1.5 sm:col-span-2">
-          <span className="text-xs font-semibold text-muted">Description</span>
-          <Textarea name="description" rows={3} />
-        </label>
+        {kind !== "presenter" && (
+          <label className="space-y-1.5 sm:col-span-2">
+            <span className="text-xs font-semibold text-muted">Description</span>
+            <Textarea name="description" rows={3} />
+          </label>
+        )}
         {kind === "presenter" && (
           <label className="space-y-1.5 sm:col-span-2">
-            <span className="text-xs font-semibold text-muted">Biography</span>
+            <span className="text-xs font-semibold text-muted">Biography (optional)</span>
             <Textarea name="biography" rows={3} />
           </label>
         )}

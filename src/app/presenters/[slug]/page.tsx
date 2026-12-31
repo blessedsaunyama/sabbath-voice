@@ -32,10 +32,16 @@ export default async function PresenterDetailPage({ params }: Props) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber">{p.title || "Presenter"}</p>
             <h1 className="sv-serif mt-2 text-3xl font-bold sm:text-4xl">{p.name}</h1>
-            {p.church && (
-              <Link href={`/churches/${p.church.slug}`} className="mt-2 inline-block text-sm font-semibold text-amber hover:underline">
-                {p.church.name}
-              </Link>
+            {(p.district || p.churchName || p.church) && (
+              <p className="mt-2 text-sm font-semibold text-amber">
+                {p.district && <span>{p.district}</span>}
+                {p.district && (p.church || p.churchName) && <span> · </span>}
+                {p.church ? (
+                  <Link href={`/churches/${p.church.slug}`} className="hover:underline">
+                    {p.church.name}
+                  </Link>
+                ) : p.churchName ? <span>{p.churchName}</span> : null}
+              </p>
             )}
             {p.biography && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/85">{p.biography}</p>}
           </div>
