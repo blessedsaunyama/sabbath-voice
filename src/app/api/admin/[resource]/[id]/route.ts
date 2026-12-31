@@ -126,6 +126,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.presenterId !== undefined ? { presenterId: input.presenterId } : {}),
         ...(input.churchId !== undefined ? { churchId: input.churchId } : {}),
+        ...(input.venue !== undefined ? { venue: input.venue } : {}),
         ...(input.sermonDate !== undefined ? { sermonDate: input.sermonDate } : {}),
         ...(input.publishedAt !== undefined ? { publishedAt: input.publishedAt ? new Date(input.publishedAt) : null } : {}),
         ...(input.language !== undefined ? { language: input.language } : {}),

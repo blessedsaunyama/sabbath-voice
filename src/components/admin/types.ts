@@ -23,6 +23,7 @@ export type SermonRow = {
   description: string;
   presenterId: string | null;
   churchId: string | null;
+  venue: string | null;
   sermonDate: string | null;
   publishedAt: string | null;
   language: string;
@@ -45,8 +46,11 @@ export type PresenterRow = {
   name: string;
   slug: string;
   title: string;
-  primaryContact: string | null;
-  secondaryContact: string | null;
+  primaryPhoneCode: string;
+  primaryPhone: string | null;
+  secondaryPhoneCode: string;
+  secondaryPhone: string | null;
+  email: string | null;
   district: string | null;
   churchName: string | null;
   biography: string;

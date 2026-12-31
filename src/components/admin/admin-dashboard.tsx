@@ -68,6 +68,60 @@ const TABS: { key: Tab; label: string; icon: React.ComponentType<{ className?: s
 
 type ModerationPayload = { reports: ReportRow[]; comments: CommentRow[] };
 
+const COUNTRY_CODES = [
+  { code: "+263", country: "Zimbabwe" },
+  { code: "+27", country: "South Africa" },
+  { code: "+267", country: "Botswana" },
+  { code: "+260", country: "Zambia" },
+  { code: "+265", country: "Malawi" },
+  { code: "+254", country: "Kenya" },
+  { code: "+255", country: "Tanzania" },
+  { code: "+256", country: "Uganda" },
+  { code: "+234", country: "Nigeria" },
+  { code: "+233", country: "Ghana" },
+  { code: "+44", country: "UK" },
+  { code: "+1", country: "US/CA" },
+  { code: "+61", country: "Australia" },
+  { code: "+91", country: "India" },
+];
+
+function formatPhone(code: string | null | undefined, phone: string | null | undefined) {
+  return phone ? `${code || "+263"}${phone}` : null;
+}
+
+function PhoneField({ label, codeName, phoneName }: { label: string; codeName: string; phoneName: string }) {
+  return (
+    <div className="space-y-1.5">
+      <span className="text-xs font-semibold text-muted">{label} (optional)</span>
+      <div className="flex gap-2">
+        <select
+          name={codeName}
+          defaultValue="+263"
+          aria-label={`${label} country code`}
+          className="h-10 w-36 shrink-0 rounded-xl border border-line bg-card px-2 text-sm text-ink"
+        >
+          {COUNTRY_CODES.map((c) => (
+            <option key={c.code} value={c.code}>{c.code} {c.country}</option>
+          ))}
+        </select>
+        <Input
+          name={phoneName}
+          type="tel"
+          inputMode="numeric"
+          pattern="[0-9]{6,15}"
+          maxLength={15}
+          title="Numbers only (6–15 digits), without the country code"
+          placeholder="e.g. 771234567"
+          onInput={(e) => {
+            const el = e.currentTarget;
+            el.value = el.value.replace(/\D/g, "").slice(0, 15);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function AdminDashboard({ role, name }: { role: UserRole; name: string }) {
   const [tab, setTab] = React.useState<Tab>("overview");
   const [data, setData] = React.useState<OverviewPayload | null>(null);
@@ -465,7 +519,14 @@ export function AdminDashboard({ role, name }: { role: UserRole; name: string })
               items={lists.presenterRows.map((p) => ({
                 id: p.id,
                 name: p.name,
-                sub: [p.title || "Presenter", p.district, p.churchName, p.primaryContact, p.secondaryContact].filter(Boolean).join(" · ") || "No contact or assignment details",
+                sub: [
+                p.title || "Presenter",
+                p.district,
+                p.churchName,
+                formatPhone(p.primaryPhoneCode, p.primaryPhone),
+                formatPhone(p.secondaryPhoneCode, p.secondaryPhone),
+                p.email,
+              ].filter(Boolean).join(" · ") || "No contact or assignment details",
               }))}
               canCreate={canPublish}
               creating={formKind === "presenter"}
@@ -777,8 +838,11 @@ function EntityForm({
       payload = {
         name: get("name"),
         title: get("title"),
-        primaryContact: get("primaryContact") || null,
-        secondaryContact: get("secondaryContact") || null,
+        primaryPhoneCode: get("primaryPhoneCode") || "+263",
+        primaryPhone: get("primaryPhone") || null,
+        secondaryPhoneCode: get("secondaryPhoneCode") || "+263",
+        secondaryPhone: get("secondaryPhone") || null,
+        email: get("email") || null,
         district: get("district") || null,
         churchName: get("churchName") || null,
         biography: get("biography"),
@@ -837,13 +901,11 @@ function EntityForm({
         )}
         {kind === "presenter" && (
           <>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-muted">Primary contact (optional)</span>
-              <Input name="primaryContact" maxLength={180} placeholder="Phone number or email" />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-muted">Secondary contact (optional)</span>
-              <Input name="secondaryContact" maxLength={180} placeholder="Phone number or email" />
+            <PhoneField label="Primary phone" codeName="primaryPhoneCode" phoneName="primaryPhone" />
+            <PhoneField label="Secondary phone" codeName="secondaryPhoneCode" phoneName="secondaryPhone" />
+            <label className="space-y-1.5 sm:col-span-2">
+              <span className="text-xs font-semibold text-muted">Email (optional)</span>
+              <Input name="email" type="email" maxLength={180} placeholder="name@example.com" />
             </label>
             <label className="space-y-1.5">
               <span className="text-xs font-semibold text-muted">District (optional)</span>

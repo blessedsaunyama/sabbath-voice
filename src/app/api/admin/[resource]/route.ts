@@ -141,6 +141,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ res
         description: input.description,
         presenterId: input.presenterId ?? null,
         churchId: input.churchId ?? null,
+        venue: input.venue ?? null,
         sermonDate: input.sermonDate ?? null,
         publishedAt: status === "published" ? (input.publishedAt ? new Date(input.publishedAt) : new Date()) : null,
         language: input.language,

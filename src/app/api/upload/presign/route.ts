@@ -50,12 +50,19 @@ export async function POST(request: Request) {
   if (sizeBytes > maxBytes) return jsonError(`File is too large (max ${Math.round(maxBytes / 1024 / 1024)} MB)`, 413);
 
   const safeName = path.basename(fileName).replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 180);
-  const key = `uploads/${new Date().toISOString().slice(0, 10)}/${randomUUID()}${ext}`;
+  const assetId = randomUUID();
+  const now = new Date();
+  const folder = `${detectedKind}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  const safeStem =
+    path.basename(safeName, path.extname(safeName)).replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) ||
+    "media";
+  const key = `${folder}/${assetId}-${safeStem}${ext}`;
   const provider = getStorageProvider();
 
   const [asset] = await db
     .insert(mediaAssets)
     .values({
+      id: assetId,
       storageProvider: provider.name,
       storageKey: key,
       bucket: provider.bucket,

@@ -2,12 +2,15 @@ import { z } from "zod";
 
 export const uuidSchema = z.string().uuid();
 
+const emptyToNull = (v: unknown) => (typeof v === "string" && !v.trim() ? null : v);
+
 export const sermonSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(200),
   slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/).optional(),
   description: z.string().trim().max(5000).default(""),
   presenterId: uuidSchema.nullable().optional(),
   churchId: uuidSchema.nullable().optional(),
+  venue: z.preprocess(emptyToNull, z.string().trim().max(200).nullable().optional()),
   sermonDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   publishedAt: z.string().datetime().nullable().optional(),
   language: z.string().trim().min(2).max(12).default("en"),
@@ -28,13 +31,26 @@ export const sermonSchema = z.object({
 
 export type SermonInput = z.infer<typeof sermonSchema>;
 
+export const countryCodeSchema = z.string().trim().regex(/^\+[1-9]\d{0,3}$/, "Invalid country code");
+export const phoneNumberSchema = z.preprocess(
+  emptyToNull,
+  z.string().regex(/^\d{6,15}$/, "Phone number must contain 6–15 digits only").nullable().optional(),
+);
+export const optionalEmailSchema = z.preprocess(
+  emptyToNull,
+  z.string().trim().email("Enter a valid email address").max(180).nullable().optional(),
+);
+
 export const presenterSchema = z.object({
   name: z.string().trim().min(2).max(120),
   title: z.string().trim().max(120).default(""),
-  primaryContact: z.string().trim().max(180).nullable().optional(),
-  secondaryContact: z.string().trim().max(180).nullable().optional(),
-  district: z.string().trim().max(120).nullable().optional(),
-  churchName: z.string().trim().max(160).nullable().optional(),
+  primaryPhoneCode: countryCodeSchema.default("+263"),
+  primaryPhone: phoneNumberSchema,
+  secondaryPhoneCode: countryCodeSchema.default("+263"),
+  secondaryPhone: phoneNumberSchema,
+  email: optionalEmailSchema,
+  district: z.preprocess(emptyToNull, z.string().trim().max(120).nullable().optional()),
+  churchName: z.preprocess(emptyToNull, z.string().trim().max(160).nullable().optional()),
   biography: z.string().trim().max(4000).default(""),
   churchId: uuidSchema.nullable().optional(),
   photoAssetId: uuidSchema.nullable().optional(),

@@ -17,6 +17,7 @@ const formSchema = z.object({
   description: z.string().trim().max(5000),
   presenterId: z.string(),
   churchId: z.string(),
+  venue: z.string().max(200),
   sermonDate: z.string(),
   language: z.string().min(2).max(12),
   durationSeconds: z.coerce.number().int().min(0).max(86400),
@@ -61,6 +62,7 @@ export function SermonForm({
       description: initial?.description ?? "",
       presenterId: initial?.presenterId ?? "",
       churchId: initial?.churchId ?? "",
+      venue: initial?.venue ?? "",
       sermonDate: initial?.sermonDate ?? "",
       language: initial?.language ?? "en",
       durationSeconds: initial?.durationSeconds ?? 0,
@@ -116,7 +118,7 @@ export function SermonForm({
 
   async function next() {
     const fields: (keyof FormValues)[][] = [
-      ["title", "description", "presenterId", "churchId", "sermonDate", "language", "durationSeconds"],
+      ["title", "description", "presenterId", "churchId", "venue", "sermonDate", "language", "durationSeconds"],
       ["audioAssetId", "coverAssetId", "allowDownload", "distributionLicense"],
       ["categoryIds", "bibleReferenceIds", "seriesId", "episodeNumber", "status"],
     ];
@@ -133,6 +135,7 @@ export function SermonForm({
         description: data.description,
         presenterId: data.presenterId || null,
         churchId: data.churchId || null,
+        venue: data.venue || null,
         sermonDate: data.sermonDate || null,
         language: data.language,
         durationSeconds: Number(data.durationSeconds) || 0,
@@ -215,6 +218,10 @@ export function SermonForm({
               <option value="">Select church</option>
               {lists.churchRows.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
+          </label>
+          <label className="space-y-1.5 sm:col-span-2">
+            <span className="text-xs font-semibold text-muted">Where it was recorded / held (optional)</span>
+            <Input maxLength={200} placeholder="e.g. Highlands SDA Church, Camp Meeting, home fellowship" {...form.register("venue")} />
           </label>
           <label className="space-y-1.5">
             <span className="text-xs font-semibold text-muted">Sermon date</span>
