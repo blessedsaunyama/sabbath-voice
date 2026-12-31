@@ -59,8 +59,8 @@ try {
     );
   } else {
     await client.query(
-      "INSERT INTO accounts (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES ($1, $2, 'credential', $2, $3, $4, $4)",
-      [randomUUID(), userId, passwordHash, now],
+      "INSERT INTO accounts (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES ($1, $2, 'credential', $5, $3, $4, $4)",
+      [randomUUID(), userId, passwordHash, now, userId],
     );
   }
 
