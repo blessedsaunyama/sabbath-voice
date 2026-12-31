@@ -7,7 +7,7 @@ build/
 !.env.example
 .neon
 .agent-state/
-storage/
+/storage/
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
