@@ -10,7 +10,17 @@ const env = getEnv();
 export const auth = betterAuth({
   appName: "Sabbath Voice",
   secret: env.BETTER_AUTH_SECRET || (process.env.NODE_ENV !== "production" ? "dev-only-secret-change-me-32chars" : undefined),
-  baseURL: env.BETTER_AUTH_URL || env.NEXT_PUBLIC_APP_URL,
+  // Derive the origin from the incoming host so the production alias, Vercel
+  // preview/deployment URLs, and local dev all share one trusted auth config.
+  baseURL: {
+    allowedHosts: [
+      "sabbath-voice.vercel.app",
+      "sabbath-voice-*.vercel.app",
+      "localhost",
+      "127.0.0.1",
+    ],
+    fallback: env.BETTER_AUTH_URL || env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
