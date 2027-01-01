@@ -31,7 +31,7 @@ function escapeHtml(s: string) {
 }
 
 function brandWrap(title: string, preheader: string, body: string) {
-  const appUrl = env("NEXT_PUBLIC_APP_URL") || env("BETTER_AUTH_URL") || "http://localhost:3000";
+  const appUrl = env("BETTER_AUTH_URL") || env("APP_URL") || env("NEXT_PUBLIC_APP_URL") || "http://localhost:3000";
   const safeTitle = escapeHtml(title);
   const safePre = escapeHtml(preheader);
   return `<!doctype html>
@@ -157,7 +157,7 @@ function detailsCard(rows: string) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 8px 0;border-top:1px solid #ece3cf;border-bottom:1px solid #ece3cf;">${rows}</table>`;
 }
 
-const appUrl = () => env("NEXT_PUBLIC_APP_URL") || env("BETTER_AUTH_URL") || "http://localhost:3000";
+const appUrl = () => env("BETTER_AUTH_URL") || env("APP_URL") || env("NEXT_PUBLIC_APP_URL") || "http://localhost:3000";
 
 export function presenterGrantedEmail(name: string) {
   const url = `${appUrl()}/presenter`;

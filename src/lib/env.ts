@@ -7,6 +7,7 @@ const envSchema = z.object({
   DATABASE_URL_UNPOOLED: z.string().optional(),
   BETTER_AUTH_SECRET: z.string().min(16, "BETTER_AUTH_SECRET must be at least 16 characters").optional(),
   BETTER_AUTH_URL: optionalUrl,
+  APP_URL: optionalUrl,
   NEXT_PUBLIC_APP_URL: optionalUrl,
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ENDPOINT: optionalUrl,
@@ -45,7 +46,8 @@ export function getEnv(): AppEnv {
 }
 
 export function getAppUrl(): string {
-  return getEnv().NEXT_PUBLIC_APP_URL || getEnv().BETTER_AUTH_URL || "http://localhost:3000";
+  const env = getEnv();
+  return env.BETTER_AUTH_URL || env.APP_URL || env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 }
 
 export function getStorageConfig() {

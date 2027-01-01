@@ -21,7 +21,7 @@ export const auth = betterAuth({
       "localhost",
       "127.0.0.1",
     ],
-    fallback: env.BETTER_AUTH_URL || env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    fallback: env.BETTER_AUTH_URL || env.APP_URL || env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   },
   database: drizzleAdapter(db, {
     provider: "pg",
