@@ -23,12 +23,13 @@ const NAV = [
 export function SiteHeader({
   user,
 }: {
-  user: { name: string; email: string; role: UserRole; image?: string | null } | null;
+  user: { name: string; email: string; role: UserRole; isPresenter?: boolean; image?: string | null } | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const canAdmin = user?.role === "admin" || user?.role === "super_admin";
+  const isPresenter = Boolean(user?.isPresenter);
 
   async function handleSignOut() {
     await signOut();
@@ -71,6 +72,11 @@ export function SiteHeader({
               <Button asChild variant="ghost" size="sm">
                 <Link href="/library"><Library className="h-4 w-4" /> Library</Link>
               </Button>
+              {isPresenter && (
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/presenter">Presenter</Link>
+                </Button>
+              )}
               {canAdmin && (
                 <Button asChild variant="ghost" size="sm">
                   <Link href="/admin"><Shield className="h-4 w-4" /> Admin</Link>
@@ -106,6 +112,7 @@ export function SiteHeader({
             {user ? (
               <>
                 <Link href="/library" onNavigate={() => setOpen(false)} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-chip">My Library</Link>
+                {isPresenter && <Link href="/presenter" onNavigate={() => setOpen(false)} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-chip">Presenter Dashboard</Link>}
                 {canAdmin && <Link href="/admin" onNavigate={() => setOpen(false)} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-chip">Admin Dashboard</Link>}
                 <Link href="/library/profile" onNavigate={() => setOpen(false)} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-chip">Profile · {user.name}</Link>
                 <button type="button" onClick={handleSignOut} className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-chip">Sign out</button>

@@ -79,7 +79,12 @@ export async function getAdminLists() {
         name: users.name,
         email: users.email,
         role: users.role,
+        isPresenter: users.isPresenter,
         isSuspended: users.isSuspended,
+        username: users.username,
+        churchAffiliation: users.churchAffiliation,
+        country: users.country,
+        location: users.location,
         createdAt: users.createdAt,
       })
       .from(users)

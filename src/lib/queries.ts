@@ -16,6 +16,7 @@ import {
   sermonBibleReferences,
   sermonCategories,
   sermons,
+  users,
   type SermonStatus,
 } from "@/db/schema";
 import { assetSrc, mediaUrls } from "@/lib/media-url";
@@ -452,9 +453,10 @@ export async function getSeriesBySlug(slug: string) {
 
 export async function getPresenterBySlug(slug: string) {
   const [row] = await db
-    .select({ presenter: presenters, church: churches })
+    .select({ presenter: presenters, church: churches, user: users })
     .from(presenters)
     .leftJoin(churches, eq(presenters.churchId, churches.id))
+    .leftJoin(users, eq(presenters.userId, users.id))
     .where(eq(presenters.slug, slug))
     .limit(1);
   if (!row) return null;
@@ -465,12 +467,32 @@ export async function getPresenterBySlug(slug: string) {
     .innerJoin(sermons, eq(sermons.id, seriesEpisodes.sermonId))
     .innerJoin(series, eq(series.id, seriesEpisodes.seriesId))
     .where(and(eq(sermons.presenterId, row.presenter.id), PUBLISHED));
+
+  // Merge linked user profile (privacy-aware). User profile is source of truth when linked.
+  const u = row.user;
+  const vis = (u?.profileVisibility as any) || {};
+  const show = (k: string, def = true) => (vis[k] === undefined ? def : Boolean(vis[k]));
+  const mergedName = u?.name || row.presenter.name;
+  const mergedBio = u ? (show("bio") ? (u.bio || row.presenter.biography) : row.presenter.biography) : row.presenter.biography;
+  const mergedChurchName = u ? (show("churchAffiliation") ? (u.churchAffiliation || row.presenter.churchName) : row.presenter.churchName) : row.presenter.churchName;
+  const mergedLocation = u ? (show("location") ? (u.location || "") : "") : "";
+  const mergedCountry = u ? (show("country") ? (u.country || "") : "") : "";
+  const mergedPhone = u ? (show("phone") ? (u.phone || null) : null) : null;
+  const mergedEmail = u ? (show("email") ? (u.email || null) : null) : null;
+  const mergedPhoto = u?.image || assetSrc(row.presenter.photoAssetId);
+
   return {
     ...row.presenter,
-    photoUrl: assetSrc(row.presenter.photoAssetId),
+    name: mergedName,
+    biography: mergedBio,
+    churchName: mergedChurchName,
+    photoUrl: mergedPhoto,
     church: row.church,
     sermons: sermonCards,
     series: participatedSeries,
+    publicLocation: [mergedLocation, mergedCountry].filter(Boolean).join(", ") || null,
+    publicPhone: mergedPhone,
+    publicEmail: mergedEmail,
   };
 }
 

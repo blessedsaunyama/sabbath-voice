@@ -4,6 +4,8 @@ export const uuidSchema = z.string().uuid();
 
 const emptyToNull = (v: unknown) => (typeof v === "string" && !v.trim() ? null : v);
 
+export const sermonStatusValues = ["draft", "pending_review", "changes_requested", "published", "rejected", "archived"] as const;
+
 export const sermonSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(200),
   slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/).optional(),
@@ -18,7 +20,7 @@ export const sermonSchema = z.object({
   audioAssetId: uuidSchema.nullable().optional(),
   videoAssetId: uuidSchema.nullable().optional(),
   durationSeconds: z.coerce.number().int().min(0).max(86_400).default(0),
-  status: z.enum(["draft", "pending_review", "published", "archived"]).default("draft"),
+  status: z.enum(sermonStatusValues).default("draft"),
   allowDownload: z.boolean().default(true),
   distributionLicense: z
     .enum(["all_rights_reserved", "cc_by", "cc_by_nc", "cc_by_sa", "public_domain"])
@@ -54,6 +56,34 @@ export const presenterSchema = z.object({
   biography: z.string().trim().max(4000).default(""),
   churchId: uuidSchema.nullable().optional(),
   photoAssetId: uuidSchema.nullable().optional(),
+  userId: uuidSchema.nullable().optional(),
+});
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  username: z.preprocess(emptyToNull, z.string().trim().min(2).max(60).regex(/^[a-z0-9._-]+$/i, "Username can use letters, numbers, dot, underscore or dash").nullable().optional()),
+  bio: z.string().trim().max(2000).default(""),
+  churchAffiliation: z.string().trim().max(160).default(""),
+  country: z.string().trim().max(100).default(""),
+  location: z.string().trim().max(160).default(""),
+  phone: z.preprocess(emptyToNull, z.string().trim().max(40).nullable().optional()),
+  image: z.preprocess(emptyToNull, z.string().trim().url().nullable().optional()),
+  profileVisibility: z.object({
+    bio: z.boolean().default(true),
+    churchAffiliation: z.boolean().default(true),
+    country: z.boolean().default(true),
+    location: z.boolean().default(true),
+    phone: z.boolean().default(false),
+    email: z.boolean().default(false),
+  }).default({ bio: true, churchAffiliation: true, country: true, location: true, phone: false, email: false }),
+});
+
+export const grantPresenterSchema = z.object({
+  userId: uuidSchema,
+  presenterId: uuidSchema.nullable().optional(),
+  createPresenter: z.boolean().optional(),
+  title: z.string().trim().max(120).optional(),
+  churchId: uuidSchema.nullable().optional(),
 });
 
 export const churchSchema = z.object({

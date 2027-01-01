@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { useForm, type Resolver } from "react-hook-form";
@@ -27,7 +27,8 @@ const formSchema = z.object({
   distributionLicense: z.enum(["all_rights_reserved", "cc_by", "cc_by_nc", "cc_by_sa", "public_domain"]),
   seriesId: z.string(),
   episodeNumber: z.coerce.number().int().min(0).max(999),
-  status: z.enum(["draft", "pending_review", "published", "archived"]),
+  status: z.enum(["draft", "pending_review", "changes_requested", "published", "rejected", "archived"]),
+  reviewNote: z.string().max(2000),
   categoryIds: z.array(z.string()),
   bibleReferenceIds: z.array(z.string()),
 });
@@ -144,6 +145,7 @@ export function SermonForm({
         allowDownload: data.allowDownload,
         distributionLicense: data.distributionLicense,
         status: data.status,
+        reviewNote: data.reviewNote || "",
         categoryIds: data.categoryIds,
         bibleReferenceIds: data.bibleReferenceIds,
         seriesId: data.seriesId || null,
@@ -203,7 +205,7 @@ export function SermonForm({
           </label>
           <label className="space-y-1.5 sm:col-span-2">
             <span className="text-xs font-semibold text-muted">Description / summary</span>
-            <Textarea rows={4} placeholder="A short summary of the message…" {...form.register("description")} />
+            <Textarea rows={4} placeholder="A short summary of the messageâ€¦" {...form.register("description")} />
           </label>
           <label className="space-y-1.5">
             <span className="text-xs font-semibold text-muted">Presenter</span>
@@ -248,7 +250,7 @@ export function SermonForm({
               <p className="mt-1 text-xs text-muted">Uploads go directly to configured object storage via a presigned URL.</p>
               <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-chip px-3.5 py-2 text-sm font-semibold text-ink hover:bg-line">
                 {uploading === "audio" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                {uploading === "audio" ? "Uploading…" : "Choose audio"}
+                {uploading === "audio" ? "Uploadingâ€¦" : "Choose audio"}
                 <input
                   type="file"
                   accept="audio/mpeg,audio/mp3,audio/mp4,audio/wav,audio/ogg"
@@ -256,7 +258,7 @@ export function SermonForm({
                   onChange={(e) => handleUpload("audio", e.target.files?.[0])}
                 />
               </label>
-              {audioAsset && <p className="mt-2 text-xs text-green">✓ {audioAsset.fileName} ({formatBytes(audioAsset.sizeBytes)})</p>}
+              {audioAsset && <p className="mt-2 text-xs text-green">âœ“ {audioAsset.fileName} ({formatBytes(audioAsset.sizeBytes)})</p>}
               <Input className="mt-2 text-xs" placeholder="Or paste a verified audio asset UUID" {...form.register("audioAssetId")} />
             </div>
             <div className="rounded-xl border border-dashed border-line p-4">
@@ -264,7 +266,7 @@ export function SermonForm({
               <p className="mt-1 text-xs text-muted">Optional artwork shown on sermon cards.</p>
               <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-chip px-3.5 py-2 text-sm font-semibold text-ink hover:bg-line">
                 {uploading === "cover" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                {uploading === "cover" ? "Uploading…" : "Choose image"}
+                {uploading === "cover" ? "Uploadingâ€¦" : "Choose image"}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -272,7 +274,7 @@ export function SermonForm({
                   onChange={(e) => handleUpload("cover", e.target.files?.[0])}
                 />
               </label>
-              {coverAsset && <p className="mt-2 text-xs text-green">✓ {coverAsset.fileName} ({formatBytes(coverAsset.sizeBytes)})</p>}
+              {coverAsset && <p className="mt-2 text-xs text-green">âœ“ {coverAsset.fileName} ({formatBytes(coverAsset.sizeBytes)})</p>}
               <Input className="mt-2 text-xs" placeholder="Or paste a verified cover asset UUID" {...form.register("coverAssetId")} />
             </div>
           </div>
@@ -281,9 +283,9 @@ export function SermonForm({
               <span className="text-xs font-semibold text-muted">Distribution license</span>
               <select className="h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink" {...form.register("distributionLicense")}>
                 <option value="all_rights_reserved">All rights reserved</option>
-                <option value="cc_by">CC BY — Attribution</option>
-                <option value="cc_by_nc">CC BY-NC — Non-commercial</option>
-                <option value="cc_by_sa">CC BY-SA — ShareAlike</option>
+                <option value="cc_by">CC BY â€” Attribution</option>
+                <option value="cc_by_nc">CC BY-NC â€” Non-commercial</option>
+                <option value="cc_by_sa">CC BY-SA â€” ShareAlike</option>
                 <option value="public_domain">Public domain</option>
               </select>
             </label>
@@ -314,7 +316,7 @@ export function SermonForm({
                   </button>
                 );
               })}
-              {!lists.categoryRows.length && <p className="text-xs text-muted">No categories yet — add some in the Categories tab.</p>}
+              {!lists.categoryRows.length && <p className="text-xs text-muted">No categories yet â€” add some in the Categories tab.</p>}
             </div>
           </div>
           <div>
@@ -366,9 +368,15 @@ export function SermonForm({
               <select className="h-10 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink" {...form.register("status")}>
                 <option value="draft">Draft</option>
                 <option value="pending_review">Pending review</option>
+                <option value="changes_requested">Changes requested</option>
                 <option value="published">Published</option>
+                <option value="rejected">Rejected</option>
                 <option value="archived">Archived</option>
               </select>
+            </label>
+            <label className="space-y-1.5 sm:col-span-2">
+              <span className="text-xs font-semibold text-muted">Review note (required when requesting changes or rejecting)</span>
+              <Textarea rows={3} placeholder="Explain what needs to change, or why it was rejected..." {...form.register("reviewNote")} />
             </label>
           </div>
         </div>
@@ -391,3 +399,4 @@ export function SermonForm({
     </form>
   );
 }
+

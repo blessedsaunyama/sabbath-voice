@@ -24,6 +24,7 @@ import { syncSermonRelations, uniqueSlug } from "@/lib/admin-service";
 import { getStorageProvider } from "@/lib/storage";
 import { audit } from "@/lib/audit";
 import { clientIp, isUuid, jsonError, jsonOk, parseJson, requireRateLimit } from "@/lib/api";
+import { sendTransactionalEmail, sermonChangesRequestedEmail, sermonPublishedEmail, sermonRejectedEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -105,19 +106,31 @@ export async function PATCH(request: Request, { params }: Ctx) {
     const [existing] = await db.select().from(sermons).where(eq(sermons.id, id)).limit(1);
     if (!existing) return jsonError("Sermon not found", 404);
     if (!(await canManageSermon(user, existing))) return jsonError("Forbidden", 403);
-    const parsed = sermonSchema.partial().safeParse(body);
+    const parsed = sermonSchema.partial().extend({
+      reviewNote: z.string().trim().max(2000).optional(),
+    }).safeParse(body);
     if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Invalid sermon", 400);
     const input = parsed.data;
     if (input.churchId !== undefined && !(await canManageChurch(user))) {
       return jsonError("You cannot publish for this church", 403);
     }
     let status = input.status ?? existing.status;
-    if (status === "published" && !atLeast(user, "admin")) {
-      if (input.status === "published") return jsonError("Only administrators can publish directly", 403);
-      status = existing.status;
+    // Only admins/super admins can publish or make review decisions.
+    const reviewStatuses = ["published", "changes_requested", "rejected", "archived"] as const;
+    if (reviewStatuses.includes(status as any) && !atLeast(user, "admin")) {
+      return jsonError("Only administrators can review or publish sermons", 403);
     }
+    if (status === "changes_requested" && !(input.reviewNote || existing.reviewNote)) {
+      return jsonError("Please provide an explanation when requesting changes", 400);
+    }
+    if (status === "rejected" && !(input.reviewNote || existing.reviewNote)) {
+      return jsonError("Please provide a reason when rejecting a sermon", 400);
+    }
+
     const slug =
       input.slug || (input.title && input.title !== existing.title ? await uniqueSlug("sermons", input.title, id) : undefined);
+    const now = new Date();
+    const reviewTouched = status !== existing.status && ["published", "changes_requested", "rejected"].includes(status);
     const [updated] = await db
       .update(sermons)
       .set({
@@ -135,15 +148,42 @@ export async function PATCH(request: Request, { params }: Ctx) {
         ...(input.videoAssetId !== undefined ? { videoAssetId: input.videoAssetId } : {}),
         ...(input.durationSeconds !== undefined ? { durationSeconds: input.durationSeconds } : {}),
         status,
-        ...(status === "published" && !existing.publishedAt ? { publishedAt: new Date() } : {}),
+        ...(status === "published" && !existing.publishedAt ? { publishedAt: now } : {}),
+        ...(status !== "published" && input.status && input.status !== "published" ? {} : {}),
+        ...(reviewTouched ? { reviewedBy: user.id, reviewedAt: now } : {}),
+        ...(input.reviewNote !== undefined ? { reviewNote: input.reviewNote } : {}),
+        ...(status === "pending_review" && existing.status !== "pending_review" ? { submittedAt: now } : {}),
         ...(input.allowDownload !== undefined ? { allowDownload: input.allowDownload } : {}),
         ...(input.distributionLicense !== undefined ? { distributionLicense: input.distributionLicense } : {}),
-        updatedAt: new Date(),
+        updatedAt: now,
       })
       .where(eq(sermons.id, id))
       .returning();
     await syncSermonRelations(id, input);
-    await audit(user, "sermon.update", "sermon", id, { title: updated.title, status }, ip);
+    await audit(user, "sermon.update", "sermon", id, { title: updated.title, status, reviewedBy: reviewTouched ? user.id : undefined }, ip);
+
+    // Notify presenter on review actions.
+    if (status !== existing.status && updated.presenterId) {
+      const [presenter] = await db.select().from(presenters).where(eq(presenters.id, updated.presenterId)).limit(1);
+      const recipient = presenter?.userId
+        ? (await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, presenter.userId)).limit(1))[0]
+        : (presenter?.email ? { name: presenter.name, email: presenter.email } : null);
+      if (recipient?.email) {
+        const base = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000";
+        const sermonUrl = `${base}/sermons/${updated.slug}`;
+        if (status === "published") {
+          const e = sermonPublishedEmail(recipient.name, updated.title, sermonUrl);
+          await sendTransactionalEmail({ to: { email: recipient.email, name: recipient.name }, subject: e.subject, html: e.html });
+        } else if (status === "changes_requested") {
+          const e = sermonChangesRequestedEmail(recipient.name, updated.title, updated.reviewNote || "");
+          await sendTransactionalEmail({ to: { email: recipient.email, name: recipient.name }, subject: e.subject, html: e.html });
+        } else if (status === "rejected") {
+          const e = sermonRejectedEmail(recipient.name, updated.title, updated.reviewNote || "");
+          await sendTransactionalEmail({ to: { email: recipient.email, name: recipient.name }, subject: e.subject, html: e.html });
+        }
+      }
+    }
+
     return jsonOk(updated);
   }
 

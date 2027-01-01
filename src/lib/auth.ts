@@ -1,9 +1,11 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { headers } from "next/headers";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getEnv } from "@/lib/env";
-import type { UserRole } from "@/db/schema";
+import { presenters, type UserRole } from "@/db/schema";
+import { resetPasswordEmail, sendTransactionalEmail, verifyEmailEmail } from "@/lib/email";
 
 const env = getEnv();
 
@@ -39,6 +41,26 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     requireEmailVerification: false,
+    sendResetPassword: async ({ user, url }) => {
+      const email = resetPasswordEmail(user.name || "friend", url);
+      await sendTransactionalEmail({
+        to: { email: user.email, name: user.name || undefined },
+        subject: email.subject,
+        html: email.html,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      const email = verifyEmailEmail(user.name || "friend", url);
+      await sendTransactionalEmail({
+        to: { email: user.email, name: user.name || undefined },
+        subject: email.subject,
+        html: email.html,
+      });
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 14,
@@ -48,15 +70,16 @@ export const auth = betterAuth({
     additionalFields: {
       role: { type: "string", required: false, defaultValue: "user", input: false },
       isSuspended: { type: "boolean", required: false, defaultValue: false, input: false },
+      isPresenter: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   databaseHooks: {
     user: {
       create: {
         before: async (user) => {
-          // Roles are strictly server-assigned; new accounts always start as users.
+          // Roles/privileges are strictly server-assigned; public registration is always a normal user.
           return {
-            data: { ...user, role: "user" as UserRole, isSuspended: false },
+            data: { ...user, role: "user" as UserRole, isSuspended: false, isPresenter: false },
           };
         },
       },
@@ -70,6 +93,8 @@ export type SessionUser = {
   email: string;
   image?: string | null;
   role: UserRole;
+  isPresenter: boolean;
+  presenterId: string | null;
   isSuspended: boolean;
   createdAt?: Date | string;
 };
@@ -84,12 +109,21 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     const u = session.user as unknown as Record<string, unknown>;
     if (u.isSuspended === true) return null;
     const role: UserRole = u.role === "admin" || u.role === "super_admin" ? u.role : "user";
+    const userId = String(session.user.id);
+    const [presenter] = await db
+      .select({ id: presenters.id })
+      .from(presenters)
+      .where(eq(presenters.userId, userId))
+      .limit(1);
+    const isPresenter = Boolean(u.isPresenter) || Boolean(presenter);
     return {
-      id: String(session.user.id),
+      id: userId,
       name: session.user.name,
       email: session.user.email,
       image: session.user.image,
       role,
+      isPresenter,
+      presenterId: presenter?.id ?? null,
       isSuspended: false,
       createdAt: session.user.createdAt,
     };

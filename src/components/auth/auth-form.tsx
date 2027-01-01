@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { signIn, signUp } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const next = params.get("next") || (mode === "signup" ? "/library" : "/");
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
 
   const form = useForm<z.infer<typeof authSchema>>({
     resolver: zodResolver(authSchema),
@@ -78,7 +79,24 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </label>
         <label className="block space-y-1.5">
           <span className="text-xs font-semibold text-muted">Password</span>
-          <Input type="password" placeholder="At least 8 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"} {...form.register("password")} />
+          <div className="relative">
+            <Input
+              type={showPassword ? "text" : "password"}
+              placeholder="At least 8 characters"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              className="pr-10"
+              {...form.register("password")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {form.formState.errors.password && <span className="text-xs text-red-600">{form.formState.errors.password.message}</span>}
         </label>
         <Button type="submit" className="w-full" disabled={busy}>

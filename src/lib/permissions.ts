@@ -50,7 +50,7 @@ export async function canManageSermon(
 }
 
 export function canUploadMedia(user: SessionUser | null): boolean {
-  return atLeast(user, "admin");
+  return atLeast(user, "admin") || Boolean(user?.isPresenter);
 }
 
 export function canModerate(user: SessionUser | null): boolean {
@@ -63,4 +63,20 @@ export function canManageUsers(user: SessionUser | null): boolean {
 
 export function canAccessAdmin(user: SessionUser | null): boolean {
   return atLeast(user, "admin");
+}
+
+export function canAccessPresenterDashboard(user: SessionUser | null): boolean {
+  return Boolean(user?.isPresenter);
+}
+
+export function canPublishSermons(user: SessionUser | null): boolean {
+  return atLeast(user, "admin");
+}
+
+export function canManagePresenterPrivileges(user: SessionUser | null): boolean {
+  return atLeast(user, "admin");
+}
+
+export function canManageAdminRoles(user: SessionUser | null): boolean {
+  return user?.role === "super_admin";
 }

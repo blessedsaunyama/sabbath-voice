@@ -58,6 +58,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
         published: lists.sermonRows.filter((s) => s.status === "published").length,
         drafts: lists.sermonRows.filter((s) => s.status === "draft").length,
         pendingReview: lists.sermonRows.filter((s) => s.status === "pending_review").length,
+        changesRequested: lists.sermonRows.filter((s) => s.status === "changes_requested").length,
+        rejected: lists.sermonRows.filter((s) => s.status === "rejected").length,
         presenters: lists.presenterRows.length,
         churches: lists.churchRows.length,
         series: lists.seriesRows.length,
@@ -71,7 +73,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
         listeningProgress: progressRows.length,
       },
       recentAudit: user.role === "super_admin" ? logRows : [],
-      lists: user.role === "super_admin" ? lists : { ...lists, userRows: [] },
+      lists: atLeast(user, "admin") ? lists : { ...lists, userRows: [] },
     });
   }
 
@@ -98,8 +100,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
     return jsonOk(await db.select().from(mediaAssets).orderBy(desc(mediaAssets.createdAt)).limit(200));
   }
   if (resource === "users") {
-    if (user.role !== "super_admin") return jsonError("Forbidden", 403);
-    return jsonOk(await db.select().from(users).orderBy(desc(users.createdAt)).limit(200));
+    if (!atLeast(user, "admin")) return jsonError("Forbidden", 403);
+    const rows = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        isPresenter: users.isPresenter,
+        isSuspended: users.isSuspended,
+        username: users.username,
+        churchAffiliation: users.churchAffiliation,
+        country: users.country,
+        location: users.location,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .orderBy(desc(users.createdAt))
+      .limit(200);
+    return jsonOk(rows);
   }
   if (resource === "reports") {
     if (!canModerate(user)) return jsonError("Forbidden", 403);

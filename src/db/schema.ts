@@ -31,7 +31,9 @@ export const userRoleEnum = pgEnum("user_role", [
 export const sermonStatusEnum = pgEnum("sermon_status", [
   "draft",
   "pending_review",
+  "changes_requested",
   "published",
+  "rejected",
   "archived",
 ]);
 
@@ -50,11 +52,22 @@ export const users = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
+    username: text("username"),
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    bio: text("bio").notNull().default(""),
+    churchAffiliation: text("church_affiliation").notNull().default(""),
+    country: text("country").notNull().default(""),
+    location: text("location").notNull().default(""),
+    phone: text("phone"),
     role: userRoleEnum("role").notNull().default("user"),
+    isPresenter: boolean("is_presenter").notNull().default(false),
     isSuspended: boolean("is_suspended").notNull().default(false),
+    profileVisibility: jsonb("profile_visibility")
+      .$type<{ bio: boolean; churchAffiliation: boolean; country: boolean; location: boolean; phone: boolean; email: boolean }>()
+      .notNull()
+      .default({ bio: true, churchAffiliation: true, country: true, location: true, phone: false, email: false }),
     notificationPreferences: jsonb("notification_preferences")
       .$type<{ newSeries?: boolean; comments?: boolean; weeklyDigest?: boolean }>()
       .notNull()
@@ -62,7 +75,10 @@ export const users = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("users_role_idx").on(t.role)]
+  (t) => [
+    index("users_role_idx").on(t.role),
+    uniqueIndex("users_username_idx").on(t.username),
+  ]
 );
 
 export const sessions = pgTable(
@@ -187,6 +203,7 @@ export const presenters = pgTable(
   "presenters",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
     title: text("title").notNull().default(""),
@@ -203,7 +220,10 @@ export const presenters = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("presenters_church_id_idx").on(t.churchId)]
+  (t) => [
+    index("presenters_church_id_idx").on(t.churchId),
+    uniqueIndex("presenters_user_id_idx").on(t.userId),
+  ]
 );
 
 export const series = pgTable(
@@ -246,6 +266,10 @@ export const sermons = pgTable(
     playCount: integer("play_count").notNull().default(0),
     likeCount: integer("like_count").notNull().default(0),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     // Generated via SQL migration: to_tsvector('simple', title || ' ' || description)

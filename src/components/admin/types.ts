@@ -3,6 +3,8 @@ export type AdminCounts = {
   published: number;
   drafts: number;
   pendingReview: number;
+  changesRequested?: number;
+  rejected?: number;
   presenters: number;
   churches: number;
   series: number;
@@ -31,7 +33,7 @@ export type SermonRow = {
   audioAssetId: string | null;
   videoAssetId: string | null;
   durationSeconds: number;
-  status: "draft" | "pending_review" | "published" | "archived";
+  status: "draft" | "pending_review" | "changes_requested" | "published" | "rejected" | "archived";
   allowDownload: boolean;
   distributionLicense: string;
   viewCount: number;
@@ -43,6 +45,7 @@ export type SermonRow = {
 
 export type PresenterRow = {
   id: string;
+  userId?: string | null;
   name: string;
   slug: string;
   title: string;
@@ -95,6 +98,7 @@ export type UserRow = {
   name: string;
   email: string;
   role: "super_admin" | "admin" | "user";
+  isPresenter?: boolean;
   isSuspended: boolean;
   createdAt: string;
 };

@@ -567,20 +567,19 @@ export function AdminDashboard({ role, name }: { role: UserRole; name: string })
           {tab === "users" && lists && (
             <div className="space-y-4">
               <h2 className="sv-serif text-xl font-bold text-ink">Users ({lists.userRows.length})</h2>
-              {!isSuperAdmin ? (
-                <p className="text-sm text-muted">Only super administrators can manage users.</p>
-              ) : (
-                <div className="overflow-x-auto rounded-2xl border border-line bg-card">
-                  <table className="w-full min-w-[700px] text-left text-sm">
-                    <thead className="border-b border-line bg-chip/60 text-xs uppercase tracking-wider text-muted">
-                      <tr><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th></tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {lists.userRows.map((u: UserRow) => (
-                        <tr key={u.id}>
-                          <td className="p-3 font-semibold text-ink">{u.name}</td>
-                          <td className="p-3 text-muted">{u.email}</td>
-                          <td className="p-3">
+              <p className="text-sm text-muted">Admins can grant or revoke Presenter access. Only super administrators can change roles, suspend or delete users.</p>
+              <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+                <table className="w-full min-w-[900px] text-left text-sm">
+                  <thead className="border-b border-line bg-chip/60 text-xs uppercase tracking-wider text-muted">
+                    <tr><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Presenter</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {lists.userRows.map((u: UserRow & { isPresenter?: boolean }) => (
+                      <tr key={u.id}>
+                        <td className="p-3 font-semibold text-ink">{u.name}</td>
+                        <td className="p-3 text-muted">{u.email}</td>
+                        <td className="p-3">
+                          {isSuperAdmin ? (
                             <select
                               className="h-8 rounded-lg border border-line bg-card px-2 text-xs text-ink"
                               value={u.role}
@@ -596,30 +595,55 @@ export function AdminDashboard({ role, name }: { role: UserRole; name: string })
                                 <option key={r} value={r}>{r === "super_admin" ? "Super administrator" : r === "admin" ? "Administrator" : "User"}</option>
                               ))}
                             </select>
-                          </td>
-                          <td className="p-3">
-                            <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", u.isSuspended ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700")}>
-                              {u.isSuspended ? "Suspended" : "Active"}
-                            </span>
-                          </td>
-                          <td className="p-3 text-right">
-                            <div className="inline-flex gap-1">
-                              <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(() => adminRequest(`/api/admin/users/${u.id}`, "PATCH", { isSuspended: !u.isSuspended }), `Updated ${u.name}'s status.`)}>
-                                {u.isSuspended ? "Unsuspend" : "Suspend"}
-                              </Button>
-                              {role === "super_admin" && (
+                          ) : (
+                            <span className="capitalize text-ink">{String(u.role).replace("_", " ")}</span>
+                          )}
+                        </td>
+                        <td className="p-3">
+                          <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", u.isPresenter ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-600")}>
+                            {u.isPresenter ? "Presenter" : "No"}
+                          </span>
+                        </td>
+                        <td className="p-3">
+                          <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", u.isSuspended ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700")}>
+                            {u.isSuspended ? "Suspended" : "Active"}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right">
+                          <div className="inline-flex flex-wrap justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => run(async () => {
+                                const res = await fetch("/api/admin/presenter-access", {
+                                  method: u.isPresenter ? "DELETE" : "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ userId: u.id, createPresenter: true }),
+                                });
+                                const data = await res.json().catch(() => ({}));
+                                if (!res.ok) throw new Error(data.error || "Failed to update presenter access");
+                              }, u.isPresenter ? `Revoked presenter access for ${u.name}.` : `Granted presenter access to ${u.name}.`)}
+                            >
+                              {u.isPresenter ? "Revoke presenter" : "Grant presenter"}
+                            </Button>
+                            {isSuperAdmin && (
+                              <>
+                                <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(() => adminRequest(`/api/admin/users/${u.id}`, "PATCH", { isSuspended: !u.isSuspended }), `Updated ${u.name}'s status.`)}>
+                                  {u.isSuspended ? "Unsuspend" : "Suspend"}
+                                </Button>
                                 <Button variant="ghost" size="icon" disabled={busy} aria-label={`Delete ${u.name}`} onClick={() => remove("users", u.id, u.name)}>
                                   <Trash2 className="h-4 w-4 text-red-600" />
                                 </Button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
