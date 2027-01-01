@@ -12,8 +12,18 @@ function env(name: string) {
   return v && v.trim() ? v.trim() : undefined;
 }
 
+function senderEmail() {
+  return env("BREVO_SENDER_EMAIL") || env("MAIL_FROM_EMAIL");
+}
+function senderName() {
+  return env("BREVO_SENDER_NAME") || env("MAIL_FROM_NAME") || "Sabbath Voice";
+}
+function replyToEmail() {
+  return env("BREVO_REPLY_TO_EMAIL") || env("MAIL_REPLY_TO");
+}
+
 export function emailConfigured() {
-  return Boolean(env("BREVO_API_KEY") && env("BREVO_SENDER_EMAIL"));
+  return Boolean(env("BREVO_API_KEY") && senderEmail());
 }
 
 function escapeHtml(s: string) {
@@ -84,10 +94,11 @@ function brandWrap(title: string, preheader: string, body: string) {
 
 export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
   const apiKey = env("BREVO_API_KEY");
-  const senderEmail = env("BREVO_SENDER_EMAIL");
-  const senderName = env("BREVO_SENDER_NAME") || "Sabbath Voice";
-  if (!apiKey || !senderEmail) {
-    console.warn("[email] Brevo not configured (missing BREVO_API_KEY or BREVO_SENDER_EMAIL). Skipping:", payload.subject);
+  const fromEmail = senderEmail();
+  const fromName = senderName();
+  const replyTo = replyToEmail();
+  if (!apiKey || !fromEmail) {
+    console.warn("[email] Brevo not configured (missing BREVO_API_KEY or BREVO_SENDER_EMAIL/MAIL_FROM_EMAIL). Skipping:", payload.subject);
     return { ok: false, skipped: true, error: "Email not configured" };
   }
   const to = Array.isArray(payload.to) ? payload.to : [payload.to];
@@ -96,8 +107,9 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<{ o
       method: "POST",
       headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
-        sender: { email: senderEmail, name: senderName },
+        sender: { email: fromEmail, name: fromName },
         to,
+        ...(replyTo ? { replyTo: { email: replyTo, name: fromName } } : {}),
         subject: payload.subject,
         htmlContent: payload.html,
         textContent: payload.text,
